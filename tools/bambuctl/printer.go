@@ -92,7 +92,7 @@ func connectPrinter(host, port, serial, accessCode string, timeout time.Duration
 	rand.Read(id)
 	opts := mqtt.NewClientOptions().
 		AddBroker("ssl://" + net.JoinHostPort(host, port)).
-		SetClientID("bambuprint-" + hex.EncodeToString(id)).
+		SetClientID("bambuctl-" + hex.EncodeToString(id)).
 		SetUsername("bblp").
 		SetPassword(accessCode).
 		SetTLSConfig(&tls.Config{InsecureSkipVerify: true}).

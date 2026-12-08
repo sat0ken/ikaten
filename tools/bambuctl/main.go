@@ -1,4 +1,4 @@
-// bambuprint sends a sliced 3MF to a Bambu Lab printer on the local network
+// bambuctl sends a sliced 3MF to a Bambu Lab printer on the local network
 // and starts the print, without Bambu Studio. Built for the A1 mini.
 package main
 
@@ -14,10 +14,14 @@ import (
 )
 
 const usage = `使い方:
-  bambuprint print  [オプション] FILE.gcode.3mf   アップロードして印刷を開始
-  bambuprint upload [オプション] FILE.gcode.3mf   SDカードへアップロードのみ
-  bambuprint status [オプション]                  プリンタの状態を表示
-  bambuprint stop | pause | resume [オプション]   印刷の中止・一時停止・再開
+  bambuctl print  [オプション] FILE.3mf   アップロードして印刷を開始
+  bambuctl upload [オプション] FILE.3mf   SDカードへアップロードのみ
+  bambuctl slice  [オプション] FILE.3mf   スライスだけして .gcode.3mf を保存
+  bambuctl status [オプション]            プリンタの状態を表示
+  bambuctl stop | pause | resume          印刷の中止・一時停止・再開
+
+スライスされていない 3MF(Bambu Studio のプロジェクト)は、Bambu Studio を
+コマンドラインで呼び出して、プロジェクトの設定のままスライスしてから送ります。
 
 接続先は -host / -serial / -code、環境変数 BAMBU_HOST / BAMBU_SERIAL /
 BAMBU_ACCESS_CODE、設定ファイルの順に探します。-serial を省くとプリンタの
@@ -27,7 +31,7 @@ BAMBU_ACCESS_CODE、設定ファイルの順に探します。-serial を省く�
 にあれば読みます。-config FILE で別のファイルを指定できます。print の
 オプション(plate、ams など)の既定値も書けます。
 
-各コマンドのオプションは bambuprint <コマンド> -h で表示します。
+各コマンドのオプションは bambuctl <コマンド> -h で表示します。
 `
 
 // connFlags are the options every command takes.
@@ -120,6 +124,8 @@ func main() {
 		err = runPrint(args, true)
 	case "upload":
 		err = runPrint(args, false)
+	case "slice":
+		err = runSlice(args)
 	case "status":
 		err = runStatus(args)
 	case "stop", "pause", "resume":
@@ -161,7 +167,8 @@ func runPrint(args []string, start bool) error {
 		return err
 	}
 	pc := cf.cfg.Print
-	remote := fs.String("name", "", "SDカード上のファイル名(省略時は元のファイル名)")
+	remote := fs.String("name", "", "SDカード上のファイル名(省略時は元のファイル名。スライスした場合は NAME.gcode.3mf)")
+	saveSliced := fs.Bool("save-sliced", cf.cfg.Slicer.Save, "スライスした場合、結果を元のファイルの隣に .gcode.3mf で保存する")
 	ftpData := fs.String("ftp-data", pc.FTPData, "FTPのデータ通路: auto(TLS→平文の順に試す) / tls / clear")
 	plate := fs.Int("plate", pc.Plate, "印刷するプレート番号")
 	var job printJob
@@ -180,7 +187,7 @@ func runPrint(args []string, start bool) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return fmt.Errorf("ファイルを1つ指定してください: bambuprint %s [オプション] FILE.gcode.3mf", name)
+		return fmt.Errorf("ファイルを1つ指定してください: bambuctl %s [オプション] FILE.3mf", name)
 	}
 	file := pos[0]
 	if err := cf.resolve(); err != nil {
@@ -188,9 +195,6 @@ func runPrint(args []string, start bool) error {
 	}
 	if *plate < 1 {
 		return fmt.Errorf("-plate(設定ファイルでは plate)は1以上です: %d", *plate)
-	}
-	if err := checkPlate(file, *plate); err != nil {
-		return err
 	}
 	if start {
 		if err := parseTristate("bed-level", "bed_level", job.BedLevel); err != nil {
@@ -207,12 +211,21 @@ func runPrint(args []string, start bool) error {
 	if err != nil {
 		return err
 	}
+	if strings.ContainsAny(*remote, "/\\\r\n") {
+		return fmt.Errorf("-name %q にはスラッシュや改行を含められません", *remote)
+	}
+	savePath := ""
+	if *saveSliced {
+		savePath = defaultSavePath(file)
+	}
+	prepared, err := prepare(file, *plate, cf.cfg, savePath, logf)
+	if err != nil {
+		return err
+	}
+	defer prepared.Close()
 	remoteName := *remote
 	if remoteName == "" {
-		remoteName = filepath.Base(file)
-	}
-	if strings.ContainsAny(remoteName, "/\\\r\n") {
-		return fmt.Errorf("-name %q にはスラッシュや改行を含められません", remoteName)
+		remoteName = prepared.RemoteName
 	}
 
 	// Check the printer before uploading: a print sent to a busy A1 mini can
@@ -235,9 +248,9 @@ func runPrint(args []string, start bool) error {
 		}
 	}
 
-	logf("%s を %s へ送信します", filepath.Base(file), cf.host)
+	logf("%s を %s へ送信します", remoteName, cf.host)
 	began := time.Now()
-	mode, err := upload(file, remoteName, uploadOptions{
+	mode, err := upload(prepared.Path, remoteName, uploadOptions{
 		Host: cf.host, Port: ftpsPort, AccessCode: cf.code,
 		Modes: modes, Timeout: cf.timeout,
 		Progress: progressPrinter(began),
@@ -261,6 +274,38 @@ func runPrint(args []string, start bool) error {
 	logf("印刷を開始しました: %s (プレート%d)", subtaskName(remoteName), *plate)
 	if follow {
 		return followPrint(p)
+	}
+	return nil
+}
+
+func runSlice(args []string) error {
+	fs, cf, err := newFlagSet("slice", args)
+	if err != nil {
+		return err
+	}
+	plate := fs.Int("plate", cf.cfg.Print.Plate, "スライスするプレート番号")
+	out := fs.String("o", "", "出力ファイル(省略時は元のファイルの隣に NAME.gcode.3mf)")
+	pos, err := parse(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 1 {
+		return errors.New("ファイルを1つ指定してください: bambuctl slice [オプション] FILE.3mf")
+	}
+	file := pos[0]
+	if *plate < 1 {
+		return fmt.Errorf("-plate は1以上です: %d", *plate)
+	}
+	if *out == "" {
+		*out = defaultSavePath(file)
+	}
+	prepared, err := prepare(file, *plate, cf.cfg, *out, logf)
+	if err != nil {
+		return err
+	}
+	defer prepared.Close()
+	if !prepared.Sliced {
+		logf("%s はスライス済みです。そのまま print で送れます", filepath.Base(file))
 	}
 	return nil
 }
@@ -301,7 +346,7 @@ func ftpModeFile(host string) string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "bambuprint", "ftp-mode-"+strings.NewReplacer(":", "_", "/", "_").Replace(host))
+	return filepath.Join(dir, "bambuctl", "ftp-mode-"+strings.NewReplacer(":", "_", "/", "_").Replace(host))
 }
 
 func loadFTPMode(host string) dataMode {

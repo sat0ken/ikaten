@@ -1,4 +1,4 @@
-# bambuprint
+# bambuctl
 
 Bambu Lab のプリンタ(A1 mini を想定)へ、Bambu Studio を開かずにコマンドでファイルを送って印刷するツールです。同じ LAN 内のプリンタに直接つなぎ、クラウドは使いません。
 
@@ -21,22 +21,26 @@ Bambu Lab のプリンタ(A1 mini を想定)へ、Bambu Studio を開かずに�
 
 ### 印刷するファイル
 
-プリンタは 3MF の中の `Metadata/plate_N.gcode` を印刷するので、**スライス済み**の 3MF が必要です。Bambu Studio でスライスしたあと、「ファイル → エクスポート → スライス済みプレートファイルをエクスポート」で `.gcode.3mf` を保存してください。スライスしていない 3MF や STL を渡すとエラーで止まります。
+渡せるのは Bambu Studio の 3MF です。
+
+- **スライス済みの `.gcode.3mf`**(「スライス済みプレートファイルをエクスポート」で保存したもの): そのまま送ります。
+- **スライスしていないプロジェクトの `.3mf`**(Bambu Studio で「プロジェクトを保存」したもの): 手元の Bambu Studio をコマンドラインで呼び出して自動でスライスしてから送ります。詳しくは「[自動スライス](#自動スライス)」を見てください。
+- STL / OBJ / STEP はプリンタやフィラメントの設定を持たないので扱えません。Bambu Studio で開いて設定を選び、プロジェクトとして保存してください。
 
 ### インストール
 
 Go 1.24 以上が必要です。
 
 ```sh
-cd tools/bambuprint
+cd tools/bambuctl
 go install .
 ```
 
-`$(go env GOPATH)/bin/bambuprint` ができます。
+`$(go env GOPATH)/bin/bambuctl` ができます。
 
 ### 設定ファイル(YAML)
 
-接続先と、`print` のオプションの既定値を YAML で書いておけます。置き場所は OS によって変わり、`bambuprint` を引数なしで実行すると表示されます(Linux: `~/.config/bambuprint/config.yaml`、macOS: `~/Library/Application Support/bambuprint/config.yaml`、Windows: `%AppData%\bambuprint\config.yaml`)。全項目の説明付きの例が [config.example.yaml](config.example.yaml) にあります。
+接続先と、`print` のオプションの既定値を YAML で書いておけます。置き場所は OS によって変わり、`bambuctl` を引数なしで実行すると表示されます(Linux: `~/.config/bambuctl/config.yaml`、macOS: `~/Library/Application Support/bambuctl/config.yaml`、Windows: `%AppData%\bambuctl\config.yaml`)。全項目の説明付きの例が [config.example.yaml](config.example.yaml) にあります。
 
 ```yaml
 host: 192.168.1.50
@@ -58,7 +62,7 @@ print:
 - `-config FILE` で別の設定ファイルを使えます。フィラメントの割り当てが決まっている作品ごとに用意しておく、といった使い方もできます。
 
 ```bash
-bambuprint print -config ~/bambu/two-color.yaml keychain.gcode.3mf
+bambuctl print -config ~/bambu/two-color.yaml keychain.gcode.3mf
 ```
 
 接続先は環境変数 `BAMBU_HOST` / `BAMBU_ACCESS_CODE` / `BAMBU_SERIAL` や、`-host` / `-code` / `-serial` でも指定できます(フラグ → 環境変数 → 設定ファイルの順に優先)。アクセスコードを `-code` で渡すとシェルの履歴に残るので注意してください。`access_code` は引用符で囲んでおくと確実です。
@@ -66,13 +70,16 @@ bambuprint print -config ~/bambu/two-color.yaml keychain.gcode.3mf
 ## 使い方
 
 ```sh
-bambuprint print benchy.gcode.3mf            # 送って印刷開始
-bambuprint print benchy.gcode.3mf -wait      # 終わるまで進捗を表示(Ctrl+C で表示だけ終了)
-bambuprint print box.gcode.3mf -plate 2      # 2枚目のプレートを印刷
-bambuprint upload benchy.gcode.3mf           # SD カードへ送るだけ
-bambuprint status                            # 状態を表示
-bambuprint status -wait                      # 印刷中なら終わるまで進捗を表示
-bambuprint pause / resume / stop             # 一時停止・再開・中止
+bambuctl print benchy.gcode.3mf            # 送って印刷開始
+bambuctl print benchy.gcode.3mf -wait      # 終わるまで進捗を表示(Ctrl+C で表示だけ終了)
+bambuctl print box.gcode.3mf -plate 2      # 2枚目のプレートを印刷
+bambuctl print box.3mf                     # スライスしていないプロジェクトも、スライスして印刷
+bambuctl print box.3mf -save-sliced        # スライス結果を box.gcode.3mf として隣に残す
+bambuctl slice box.3mf                     # スライスだけ(box.gcode.3mf ができる)
+bambuctl upload benchy.gcode.3mf           # SD カードへ送るだけ
+bambuctl status                            # 状態を表示
+bambuctl status -wait                      # 印刷中なら終わるまで進捗を表示
+bambuctl pause / resume / stop             # 一時停止・再開・中止
 ```
 
 ### print のオプション
@@ -89,11 +96,42 @@ bambuprint pause / resume / stop             # 一時停止・再開・中止
 | `-ftp-data` | auto | FTP のデータ通路。下を参照 |
 | `-wait` | false | 終わるまで進捗を表示 |
 | `-timeout` | 30s | 通信のタイムアウト |
+| `-save-sliced` | false | スライスした場合、結果を元のファイルの隣に `.gcode.3mf` で残す(設定ファイルでは `slicer.save`) |
 | `-config` | 上記の場所 | 設定ファイル |
 
 「既定値」は設定ファイルに書かなかったときの値です。`-name`、`-timeout`、`-config` 以外は設定ファイルの `print:` に書けます(キー名は `bed_level` のようにハイフンをアンダースコアにしたもの)。
 
 オプションはファイル名の前でも後ろでもかまいません。
+
+## 自動スライス
+
+スライスしていない 3MF を `print` / `upload` / `slice` に渡すと、Bambu Studio を画面なしで呼び出してスライスします(bambuddy と同じ方法です)。
+
+```
+bambu-studio --slice <プレート番号> --outputdir <一時ディレクトリ> --export-3mf box.gcode.3mf box.3mf
+```
+
+- **プロジェクトに保存された設定のまま**スライスします(プリンタ、ノズル、プロセス、フィラメント、サポートなど)。Bambu Studio の画面で「プレートをスライス」したのと同じ結果になるはずです。設定を変えたいときは Bambu Studio で変えてプロジェクトを保存し直してください。
+- スライスするのは `-plate` で指定したプレートだけです。
+- Bambu Studio はふつうの場所にインストールされていれば自動で見つけます(macOS: `/Applications/BambuStudio.app`、Windows: `C:\Program Files\Bambu Studio`、Linux: `bambu-studio` コマンド)。見つからない場合は設定ファイルに場所を書きます。
+
+```yaml
+slicer:
+  path: /Applications/BambuStudio.app/Contents/MacOS/BambuStudio
+  timeout: 10m    # 1回のスライスにかけてよい時間
+  save: false     # true でスライス結果を元のファイルの隣に残す
+```
+
+- スライスに失敗したときは、Bambu Studio が出した理由(「プレートに何も載っていない」など)とログの末尾を表示し、何も送りません。
+- コマンドラインでスライスすると、プレートのサムネイル画像は作られません。そのため、プリンタの画面にプレビューが出ないことがあります。印刷そのものには影響しません。
+
+### プリンタ機種の確認
+
+3MF にはどのプリンタ用に設定したかが記録されています。ほかの機種(X1C など)用のファイルを A1 mini で印刷すると、造形範囲の外へヘッドを動かすおそれがあります。そのため、機種が合わないファイルは、スライス済みかどうかにかかわらず送りません。
+
+```yaml
+printer_model: "Bambu Lab A1 mini"   # 既定値。"" にすると確認しない
+```
 
 ## A1 / A1 mini の FTP について
 

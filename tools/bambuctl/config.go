@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -17,10 +18,14 @@ import (
 // defaults of the print command's flags; a flag given on the command line
 // wins over it.
 type config struct {
-	Host       string      `yaml:"host"`
-	Serial     string      `yaml:"serial"`
-	AccessCode string      `yaml:"access_code"`
-	Print      printConfig `yaml:"print"`
+	Host       string `yaml:"host"`
+	Serial     string `yaml:"serial"`
+	AccessCode string `yaml:"access_code"`
+	// PrinterModel guards against printing a file set up for another
+	// printer. Empty disables the check.
+	PrinterModel string      `yaml:"printer_model"`
+	Print        printConfig `yaml:"print"`
+	Slicer       sliceConfig `yaml:"slicer"`
 
 	path string // where it was read from, for messages
 }
@@ -37,13 +42,17 @@ type printConfig struct {
 }
 
 func defaultConfig() config {
-	return config{Print: printConfig{
-		Plate:         1,
-		BedLevel:      "auto",
-		FlowCali:      "auto",
-		VibrationCali: true,
-		FTPData:       "auto",
-	}}
+	return config{
+		PrinterModel: "Bambu Lab A1 mini",
+		Print: printConfig{
+			Plate:         1,
+			BedLevel:      "auto",
+			FlowCali:      "auto",
+			VibrationCali: true,
+			FTPData:       "auto",
+		},
+		Slicer: sliceConfig{Timeout: 10 * time.Minute},
+	}
 }
 
 // amsList is a tray per filament. In YAML it is a list ([0, 2]) or the same
@@ -108,9 +117,9 @@ func checkAMS(m []int) error {
 func defaultConfigPath() string {
 	dir, err := os.UserConfigDir()
 	if err != nil {
-		return "bambuprint.yaml"
+		return "bambuctl.yaml"
 	}
-	return filepath.Join(dir, "bambuprint", "config.yaml")
+	return filepath.Join(dir, "bambuctl", "config.yaml")
 }
 
 // configFromArgs finds -config FILE among the arguments. Flags are parsed
@@ -145,7 +154,13 @@ func loadConfig(path string) (config, error) {
 	c.path = path
 	b, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) && !explicit {
-		return c, nil
+		// The tool used to be called bambuprint.
+		old := filepath.Join(filepath.Dir(filepath.Dir(path)), "bambuprint", "config.yaml")
+		if b, err = os.ReadFile(old); err != nil {
+			return c, nil
+		}
+		fmt.Fprintf(os.Stderr, "注意: 古い場所の設定ファイル %s を読みました。%s へ移してください\n", old, path)
+		path, c.path = old, old
 	}
 	if err != nil {
 		return c, err

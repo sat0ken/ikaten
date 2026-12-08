@@ -1,4 +1,4 @@
-module github.com/sat0ken/ikaten/tools/bambuprint
+module github.com/sat0ken/ikaten/tools/bambuctl
 
 go 1.24
 

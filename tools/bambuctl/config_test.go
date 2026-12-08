@@ -11,7 +11,7 @@ import (
 func writeConfig(t *testing.T, path, body string) string {
 	t.Helper()
 	if path == "" {
-		path = filepath.Join(t.TempDir(), "bambuprint.yaml")
+		path = filepath.Join(t.TempDir(), "bambuctl.yaml")
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
@@ -118,7 +118,7 @@ func TestConfigFromArgs(t *testing.T) {
 
 func TestPrintWithConfig(t *testing.T) {
 	_, broker := fakePrinter(t, "IDLE")
-	// The default location: $XDG_CONFIG_HOME/bambuprint/config.yaml.
+	// The default location: $XDG_CONFIG_HOME/bambuctl/config.yaml.
 	writeConfig(t, defaultConfigPath(), `
 host: 127.0.0.1
 access_code: "`+testCode+`"
