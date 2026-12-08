@@ -205,7 +205,7 @@ func TestCommandWithoutAMS(t *testing.T) {
 
 func TestParseAMS(t *testing.T) {
 	m, err := parseAMS("0, 3,-1,254")
-	if err != nil || !reflect.DeepEqual(m, []int{0, 3, -1, 254}) {
+	if err != nil || !reflect.DeepEqual(m, amsList{0, 3, -1, 254}) {
 		t.Errorf("parseAMS = %v, %v", m, err)
 	}
 	for _, bad := range []string{"x", "16", "-2", "0,,1"} {

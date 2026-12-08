@@ -34,21 +34,34 @@ go install .
 
 `$(go env GOPATH)/bin/bambuprint` ができます。
 
-### 接続先の設定
+### 設定ファイル(YAML)
 
-毎回打たなくて済むよう、設定ファイルに書いておくのが楽です。場所は OS によって変わり、`bambuprint` を引数なしで実行すると表示されます(Linux: `~/.config/bambuprint/config.json`、macOS: `~/Library/Application Support/bambuprint/config.json`、Windows: `%AppData%\bambuprint\config.json`)。
+接続先と、`print` のオプションの既定値を YAML で書いておけます。置き場所は OS によって変わり、`bambuprint` を引数なしで実行すると表示されます(Linux: `~/.config/bambuprint/config.yaml`、macOS: `~/Library/Application Support/bambuprint/config.yaml`、Windows: `%AppData%\bambuprint\config.yaml`)。全項目の説明付きの例が [config.example.yaml](config.example.yaml) にあります。
 
-```json
-{
-  "host": "192.168.1.50",
-  "access_code": "12345678",
-  "serial": ""
-}
+```yaml
+host: 192.168.1.50
+access_code: "12345678"
+serial: ""
+
+print:
+  plate: 1
+  ams: [0, 2]        # AMS lite のスロット。外部スプールなら書かないか []
+  bed_level: auto
+  timelapse: false
+  wait: true
 ```
 
-`serial` は空のままでかまいません。プリンタが TLS で示す証明書から読み取ります。読み取れない場合は、プリンタの画面(設定 → デバイス)に出るシリアル番号を書いてください。
+- `serial` は空のままでかまいません。プリンタが TLS で示す証明書から読み取ります。読み取れない場合は、プリンタの画面(設定 → デバイス)に出るシリアル番号を書いてください。
+- `print:` の値はコマンドラインのオプションの既定値になります。**コマンドラインで指定した値が優先**です(例: 設定ファイルが `ams: [0, 2]` でも `-ams none` で外部スプール、`-plate 2` で2枚目)。
+- `ams` は `[0, 2]` のほかに `0,2` や `none` とも書けます。
+- 書き間違えたキー(`palte` など)や不正な値はエラーで知らせます。
+- `-config FILE` で別の設定ファイルを使えます。フィラメントの割り当てが決まっている作品ごとに用意しておく、といった使い方もできます。
 
-環境変数 `BAMBU_HOST` / `BAMBU_ACCESS_CODE` / `BAMBU_SERIAL` や、`-host` / `-code` / `-serial` でも指定できます(フラグ → 環境変数 → 設定ファイルの順に優先)。アクセスコードを `-code` で渡すとシェルの履歴に残るので注意してください。
+```bash
+bambuprint print -config ~/bambu/two-color.yaml keychain.gcode.3mf
+```
+
+接続先は環境変数 `BAMBU_HOST` / `BAMBU_ACCESS_CODE` / `BAMBU_SERIAL` や、`-host` / `-code` / `-serial` でも指定できます(フラグ → 環境変数 → 設定ファイルの順に優先)。アクセスコードを `-code` で渡すとシェルの履歴に残るので注意してください。`access_code` は引用符で囲んでおくと確実です。
 
 ## 使い方
 
@@ -67,7 +80,7 @@ bambuprint pause / resume / stop             # 一時停止・再開・中止
 | オプション | 既定値 | 内容 |
 |---|---|---|
 | `-plate N` | 1 | 印刷するプレート番号 |
-| `-ams 0,2` | なし | AMS lite を使う。3MF のフィラメント順に、使うスロット(0〜3)をカンマ区切りで。`-1` は使わない、`254` は外部スプール。省略すると外部スプールで印刷 |
+| `-ams 0,2` | なし | AMS lite を使う。3MF のフィラメント順に、使うスロット(0〜3)をカンマ区切りで。`-1` は使わない、`254` は外部スプール。なし(`none`)なら外部スプールで印刷 |
 | `-bed-level` | auto | ベッドレベリング `auto` / `on` / `off` |
 | `-flow-cali` | auto | 流量キャリブレーション `auto` / `on` / `off` |
 | `-vibration-cali` | true | 振動補正。省くときは `-vibration-cali=false` |
@@ -76,6 +89,9 @@ bambuprint pause / resume / stop             # 一時停止・再開・中止
 | `-ftp-data` | auto | FTP のデータ通路。下を参照 |
 | `-wait` | false | 終わるまで進捗を表示 |
 | `-timeout` | 30s | 通信のタイムアウト |
+| `-config` | 上記の場所 | 設定ファイル |
+
+「既定値」は設定ファイルに書かなかったときの値です。`-name`、`-timeout`、`-config` 以外は設定ファイルの `print:` に書けます(キー名は `bed_level` のようにハイフンをアンダースコアにしたもの)。
 
 オプションはファイル名の前でも後ろでもかまいません。
 

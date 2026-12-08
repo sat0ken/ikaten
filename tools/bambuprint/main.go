@@ -3,14 +3,12 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -22,48 +20,38 @@ const usage = `使い方:
   bambuprint stop | pause | resume [オプション]   印刷の中止・一時停止・再開
 
 接続先は -host / -serial / -code、環境変数 BAMBU_HOST / BAMBU_SERIAL /
-BAMBU_ACCESS_CODE、または設定ファイル %s
-の順に探します。-serial を省くとプリンタの証明書から読み取ります。
+BAMBU_ACCESS_CODE、設定ファイルの順に探します。-serial を省くとプリンタの
+証明書から読み取ります。
+
+設定ファイル(YAML)は %s
+にあれば読みます。-config FILE で別のファイルを指定できます。print の
+オプション(plate、ams など)の既定値も書けます。
 
 各コマンドのオプションは bambuprint <コマンド> -h で表示します。
 `
 
-type config struct {
-	Host       string `json:"host"`
-	Serial     string `json:"serial"`
-	AccessCode string `json:"access_code"`
-}
-
-func configPath() string {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "bambuprint.json"
-	}
-	return filepath.Join(dir, "bambuprint", "config.json")
-}
-
-func loadConfig() (config, error) {
-	var c config
-	b, err := os.ReadFile(configPath())
-	if errors.Is(err, os.ErrNotExist) {
-		return c, nil
-	}
-	if err != nil {
-		return c, err
-	}
-	if err := json.Unmarshal(b, &c); err != nil {
-		return c, fmt.Errorf("%s: %w", configPath(), err)
-	}
-	return c, nil
-}
-
 // connFlags are the options every command takes.
 type connFlags struct {
+	cfg                config
 	host, serial, code string
 	timeout            time.Duration
 }
 
+// newFlagSet reads the config file named in args (or the default one) and
+// returns a flag set with the options every command takes.
+func newFlagSet(name string, args []string) (*flag.FlagSet, *connFlags, error) {
+	cfg, err := loadConfig(configFromArgs(args))
+	if err != nil {
+		return nil, nil, err
+	}
+	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+	cf := &connFlags{cfg: cfg}
+	cf.register(fs)
+	return fs, cf, nil
+}
+
 func (f *connFlags) register(fs *flag.FlagSet) {
+	fs.String("config", "", "設定ファイル(YAML)。省略時は "+defaultConfigPath())
 	fs.StringVar(&f.host, "host", "", "プリンタのIPアドレス")
 	fs.StringVar(&f.serial, "serial", "", "プリンタのシリアル番号(省略時は証明書から取得)")
 	fs.StringVar(&f.code, "code", "", "LANアクセスコード(シェル履歴に残るので環境変数か設定ファイルを推奨)")
@@ -72,10 +60,7 @@ func (f *connFlags) register(fs *flag.FlagSet) {
 
 // resolve fills unset values from the environment and the config file.
 func (f *connFlags) resolve() error {
-	c, err := loadConfig()
-	if err != nil {
-		return err
-	}
+	c := f.cfg
 	pick := func(flagVal, env, file string) string {
 		if flagVal != "" {
 			return flagVal
@@ -89,7 +74,7 @@ func (f *connFlags) resolve() error {
 	f.serial = strings.ToUpper(pick(f.serial, "BAMBU_SERIAL", c.Serial))
 	f.code = pick(f.code, "BAMBU_ACCESS_CODE", c.AccessCode)
 	if f.host == "" || f.code == "" {
-		return fmt.Errorf("プリンタのIPアドレスとアクセスコードが必要です(-host と -code、環境変数、または %s)", configPath())
+		return fmt.Errorf("プリンタのIPアドレスとアクセスコードが必要です(-host と -code、環境変数、または設定ファイル %s)", c.path)
 	}
 	return nil
 }
@@ -126,7 +111,7 @@ func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintf(os.Stderr, usage, configPath())
+		fmt.Fprintf(os.Stderr, usage, defaultConfigPath())
 		os.Exit(2)
 	}
 	var err error
@@ -140,10 +125,10 @@ func main() {
 	case "stop", "pause", "resume":
 		err = runControl(cmd, args)
 	case "-h", "-help", "--help", "help":
-		fmt.Fprintf(os.Stdout, usage, configPath())
+		fmt.Fprintf(os.Stdout, usage, defaultConfigPath())
 	default:
 		fmt.Fprintf(os.Stderr, "不明なコマンド: %s\n\n", cmd)
-		fmt.Fprintf(os.Stderr, usage, configPath())
+		fmt.Fprintf(os.Stderr, usage, defaultConfigPath())
 		os.Exit(2)
 	}
 	if errors.Is(err, flag.ErrHelp) {
@@ -159,24 +144,9 @@ func logf(format string, args ...any) {
 	fmt.Fprintf(os.Stderr, format+"\n", args...)
 }
 
-func parseAMS(s string) ([]int, error) {
-	if s == "" {
-		return nil, nil
-	}
-	var m []int
-	for _, part := range strings.Split(s, ",") {
-		n, err := strconv.Atoi(strings.TrimSpace(part))
-		if err != nil || n < -1 || (n > 15 && n != 254) {
-			return nil, fmt.Errorf("-ams の値 %q が不正です(0〜3: AMS liteのスロット、-1: 使わない、254: 外部スプール)", part)
-		}
-		m = append(m, n)
-	}
-	return m, nil
-}
-
-func parseTristate(name, v string) error {
+func parseTristate(flagName, yamlName, v string) error {
 	if v != "auto" && v != "on" && v != "off" {
-		return fmt.Errorf("-%s は auto / on / off のどれかです", name)
+		return fmt.Errorf("-%s(設定ファイルでは %s)は auto / on / off のどれかです: %q", flagName, yamlName, v)
 	}
 	return nil
 }
@@ -186,22 +156,24 @@ func runPrint(args []string, start bool) error {
 	if start {
 		name = "print"
 	}
-	fs := flag.NewFlagSet(name, flag.ContinueOnError)
-	var cf connFlags
-	cf.register(fs)
+	fs, cf, err := newFlagSet(name, args)
+	if err != nil {
+		return err
+	}
+	pc := cf.cfg.Print
 	remote := fs.String("name", "", "SDカード上のファイル名(省略時は元のファイル名)")
-	ftpData := fs.String("ftp-data", "auto", "FTPのデータ通路: auto(TLS→平文の順に試す) / tls / clear")
-	plate := fs.Int("plate", 1, "印刷するプレート番号")
+	ftpData := fs.String("ftp-data", pc.FTPData, "FTPのデータ通路: auto(TLS→平文の順に試す) / tls / clear")
+	plate := fs.Int("plate", pc.Plate, "印刷するプレート番号")
 	var job printJob
 	var ams string
 	var follow bool
 	if start {
-		fs.BoolVar(&job.Timelapse, "timelapse", false, "タイムラプスを撮る")
-		fs.StringVar(&job.BedLevel, "bed-level", "auto", "ベッドレベリング: auto / on / off")
-		fs.StringVar(&job.FlowCali, "flow-cali", "auto", "流量キャリブレーション: auto / on / off")
-		fs.BoolVar(&job.VibrationCali, "vibration-cali", true, "振動補正のキャリブレーション")
-		fs.StringVar(&ams, "ams", "", "AMS liteの割り当て。フィラメント順にスロット番号をカンマ区切り(例: 0,2)。省略時は外部スプール")
-		fs.BoolVar(&follow, "wait", false, "印刷が終わるまで進捗を表示し続ける")
+		fs.BoolVar(&job.Timelapse, "timelapse", pc.Timelapse, "タイムラプスを撮る")
+		fs.StringVar(&job.BedLevel, "bed-level", pc.BedLevel, "ベッドレベリング: auto / on / off")
+		fs.StringVar(&job.FlowCali, "flow-cali", pc.FlowCali, "流量キャリブレーション: auto / on / off")
+		fs.BoolVar(&job.VibrationCali, "vibration-cali", pc.VibrationCali, "振動補正のキャリブレーション")
+		fs.StringVar(&ams, "ams", pc.AMS.String(), "AMS liteの割り当て。フィラメント順にスロット番号をカンマ区切り(例: 0,2)。none または空で外部スプール")
+		fs.BoolVar(&follow, "wait", pc.Wait, "印刷が終わるまで進捗を表示し続ける")
 	}
 	pos, err := parse(fs, args)
 	if err != nil {
@@ -214,14 +186,17 @@ func runPrint(args []string, start bool) error {
 	if err := cf.resolve(); err != nil {
 		return err
 	}
+	if *plate < 1 {
+		return fmt.Errorf("-plate(設定ファイルでは plate)は1以上です: %d", *plate)
+	}
 	if err := checkPlate(file, *plate); err != nil {
 		return err
 	}
 	if start {
-		if err := parseTristate("bed-level", job.BedLevel); err != nil {
+		if err := parseTristate("bed-level", "bed_level", job.BedLevel); err != nil {
 			return err
 		}
-		if err := parseTristate("flow-cali", job.FlowCali); err != nil {
+		if err := parseTristate("flow-cali", "flow_cali", job.FlowCali); err != nil {
 			return err
 		}
 		if job.AMSMapping, err = parseAMS(ams); err != nil {
@@ -318,7 +293,7 @@ func ftpModes(v, host string) ([]dataMode, error) {
 		}
 		return []dataMode{dataTLS, dataClear}, nil
 	}
-	return nil, fmt.Errorf("-ftp-data は auto / tls / clear のどれかです")
+	return nil, fmt.Errorf("-ftp-data(設定ファイルでは ftp_data)は auto / tls / clear のどれかです: %q", v)
 }
 
 func ftpModeFile(host string) string {
@@ -379,10 +354,11 @@ func formatStatus(s status) string {
 }
 
 func runStatus(args []string) error {
-	fs := flag.NewFlagSet("status", flag.ContinueOnError)
-	var cf connFlags
-	cf.register(fs)
-	follow := fs.Bool("wait", false, "印刷が終わるまで進捗を表示し続ける")
+	fs, cf, err := newFlagSet("status", args)
+	if err != nil {
+		return err
+	}
+	follow := fs.Bool("wait", cf.cfg.Print.Wait, "印刷が終わるまで進捗を表示し続ける")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -406,9 +382,10 @@ func runStatus(args []string) error {
 }
 
 func runControl(cmd string, args []string) error {
-	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
-	var cf connFlags
-	cf.register(fs)
+	fs, cf, err := newFlagSet(cmd, args)
+	if err != nil {
+		return err
+	}
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
