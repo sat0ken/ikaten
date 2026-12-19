@@ -11,6 +11,7 @@ import (
 	"github.com/sat0ken/ikaten/games/blocks"
 	"github.com/sat0ken/ikaten/games/bomb"
 	"github.com/sat0ken/ikaten/games/bounce"
+	"github.com/sat0ken/ikaten/games/buri"
 	"github.com/sat0ken/ikaten/games/dungeon"
 	"github.com/sat0ken/ikaten/games/fish"
 	"github.com/sat0ken/ikaten/games/flappy"
@@ -54,6 +55,7 @@ var entries = [...]entry{
 	{"FISHING", "CAST, HOOK AND REEL", func() ebiten.Game { return fish.NewGame() }},
 	{"GOPHER BOMB", "BOMB MAZE BATTLE", func() ebiten.Game { return bomb.NewGame() }},
 	{"GOPHER JUMP", "RUN, JUMP AND DASH", func() ebiten.Game { return jump.NewGame() }},
+	{"BURI JUMP", "THE BURI HOPS THE SEA", func() ebiten.Game { return buri.NewGame() }},
 }
 
 type Game struct {
