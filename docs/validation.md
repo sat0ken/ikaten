@@ -1133,3 +1133,5 @@ trainは、景色が流れる区間では `Present` (変わった行の転送)�
 | TinyGoのサイズ | バッジ: flash 約292KB(画像を含む)、静的RAM 33KB。ランチャー: flash 約3.08MB、静的RAM 162KB |
 
 バッジではまだ確かめていません。
+
+buriを加えた後の `make smoketest` は、マイコン向け134ビルド(ESP32無印とESP32-3248S035Cの240×240専用の12本ずつと、フラッシュ2MBのPicoとGopher Boardのランチャーを除く)とWASM向け18ビルドのすべてが成功しました。
