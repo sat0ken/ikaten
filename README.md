@@ -28,6 +28,7 @@ make wasm GAME=air          # オリジナルの空戦(操縦席から見た3D�
 make wasm GAME=fish         # オリジナルの船釣り(海の断面を横から見て、棚を探し、アタリで合わせ、糸の張りを見て巻く)
 make wasm GAME=bomb         # オリジナルの爆弾迷路の対戦(Go Gopherが主人公。CPUのGopher3匹と最後の1匹を目指す)
 make wasm GAME=jump         # オリジナルの横スクロールアクション(Go Gopherが走り、跳び、ダッシュで土を壊す。3ステージ)
+make wasm GAME=buri         # jumpの海版(BuriKaigi 2027のプレスキットのブリが、氷見の浜、深い湾、荒れた海を跳ぶ)
 make wasm GAME=all          # 全ゲームを選んで遊べるランチャー(A+Bを1秒でメニューへ)
 ```
 
@@ -119,8 +120,8 @@ func loadSprite() (*ikaten.Image, error) {
 ```sh
 make check                   # 単体テスト・vet・計測タグ付きテスト
 go test -race ./...
-make smoketest               # 19サンプル×8ボード(RAMとフラッシュに入らない24本を除く128ビルド) + 17サンプル×WASM = 145ビルド
-make compat                  # bounce、snake、flappy、blocks、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、allをEbitengine v2.10.5でWASMビルド
+make smoketest               # 20サンプル×8ボード(RAMとフラッシュに入らない26本を除く134ビルド) + 18サンプル×WASM = 152ビルド
+make compat                  # bounce、snake、flappy、blocks、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、buri、allをEbitengine v2.10.5でWASMビルド
 make allocs                  # TinyGoの確保箇所を表示
 make probe                   # SPI周波数別の測定用ファームウェア
 make benchmark               # 30分実行用の計測ファームウェア
@@ -130,6 +131,6 @@ make benchmark               # 30分実行用の計測ファームウェア
 
 ## ライセンス
 
-ikaten は [MIT License](LICENSE) です。ただし、Ebitengine のサンプルを移植した `games/snake`、`games/flappy`、`games/blocks` と関連する互換ビルド・差分のファイルは [Apache License 2.0](LICENSE-APACHE)、flappy と blocks の画像の一部は CC BY 4.0 または CC0 です。対象のファイル、著作権表示、帰属表示は [NOTICE.md](NOTICE.md) にまとめています。
+ikaten は [MIT License](LICENSE) です。ただし、Ebitengine のサンプルを移植した `games/snake`、`games/flappy`、`games/blocks` と関連する互換ビルド・差分のファイルは [Apache License 2.0](LICENSE-APACHE)、flappy と blocks の画像の一部は CC BY 4.0 または CC0 です。buri のブリと波の絵は BuriKaigi 2027 のプレスキットのもの(© BuriKaigi 実行委員会)で、MIT License の対象外です。対象のファイル、著作権表示、帰属表示は [NOTICE.md](NOTICE.md) にまとめています。
 
-ライブラリ本体、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、ランチャー(all)は ikaten 用に新しく書いたもので、koebiten と Ebitengine の実装コードはコピーしていません。API の名前と形は Ebitengine に合わせています。依存ライブラリにはそれぞれのライセンスが適用されます。
+ライブラリ本体、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、buri(プレスキットの絵を除く)、ランチャー(all)は ikaten 用に新しく書いたもので、koebiten と Ebitengine の実装コードはコピーしていません。API の名前と形は Ebitengine に合わせています。依存ライブラリにはそれぞれのライセンスが適用されます。
