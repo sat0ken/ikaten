@@ -12,7 +12,7 @@ ikaten の MIT License と Apache License 2.0 の対象外です。プレスキ�
 >
 > 不適切な利用であると運営が判断した場合は、利用・掲載の取り下げをお願いすることがあります。
 
-このゲーム(`games/buri`)は BuriKaigi 2027 を盛り上げるために作ったファンメイドのゲームで、BuriKaigi 実行委員会の公式のものではありません。運営から取り下げを求められた場合は、これらの画像とゲームを取り除きます。
+このゲーム(`games/buri`)と、同じ画像を使う `games/burippy` は、BuriKaigi 2027 を盛り上げるために作ったファンメイドのゲームで、BuriKaigi 実行委員会の公式のものではありません。運営から取り下げを求められた場合は、これらの画像とゲームを取り除きます。
 
 ## 元の画像と加工
 
@@ -30,3 +30,5 @@ ikaten の MIT License と Apache License 2.0 の対象外です。プレスキ�
 - `stormfar.png`: 波1の左右と下の白い縁を切り、高さ72に縮小して、空のグラデーションの上に重ね、空の色に寄せて薄めたもの
 
 `beachfar.png`(立山連峰)と `deepfar.png`(岩と海藻)はプレスキットを使わず、`../gen.go` がコードで描いたもので、MIT License です。
+
+`games/burippy` は、このうち `buri.png`、`title.png`、`beachfar.png`、`beachnear.png` を `go generate` で `games/burippy/assets/` のIKA1形式に変換して使います。
