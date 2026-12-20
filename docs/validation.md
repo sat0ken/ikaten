@@ -1241,3 +1241,5 @@ ESP32-S3向けの `tinygo build -size` の `ram` は、DRAMを2回数えてい�
 | ランチャーのスタック | 描画の経路はburiと同じ約6.5KB(上限8KB) |
 
 `scripts/compat.sh` の全ゲーム(all)の部分は、これまで `games/all/all.go` だけを写していました。ランチャーのメモリのログとスタックの掃除を別のファイルに分けたため、`all.go` だけでは足りません。そこで、テストとXtensa用のファイル(`stack_xtensa.go`)を除く全ファイルを写すように直しました。
+
+burippyを加えた後の `make smoketest` は、マイコン向け140ビルド(ESP32無印とESP32-3248S035Cの240×240専用の13本ずつと、フラッシュ2MBのPicoとGopher Boardのランチャーを除く)とWASM向け19ビルドのすべてが成功しました。
