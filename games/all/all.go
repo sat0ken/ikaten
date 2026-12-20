@@ -80,7 +80,7 @@ func (g *Game) Update() error {
 			g.game, g.held = nil, 0
 			logMemory("closed", entries[g.cursor].name)
 			scrubStack()
-			logMemory("cleared stack after", entries[g.cursor].name)
+			logMemory("cleared the stack after", entries[g.cursor].name)
 			// A game may have kept its screen between frames; the menu clears it.
 			ebiten.SetScreenClearedEveryFrame(true)
 			return nil

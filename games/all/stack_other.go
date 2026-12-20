@@ -1,6 +1,6 @@
-//go:build !tinygo
+//go:build !(tinygo && xtensa)
 
 package all
 
-// The Go collector is precise, so stale stack words keep nothing alive.
+// The Go collector is precise, and elsewhere TinyGo is left as it is.
 func scrubStack() {}
