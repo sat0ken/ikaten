@@ -81,12 +81,14 @@ func TestDraw(t *testing.T) {
 	if got := dst.RGBAAt(39, 1); got != red { // the 0's right side
 		t.Errorf("right aligned %v", got)
 	}
-	// More colors than fonts: each line still comes out in its own.
-	for i := range 2 * len(fonts) {
-		c := color.RGBA{uint8(i * 20), 255, 0, 255}
+	// Every opaque color comes out as exactly that color would be stored.
+	ref := ebiten.NewImage(1, 1)
+	for v := range 256 {
+		c := color.RGBA{uint8(v), uint8(255 - v), uint8(v * 7), 255}
 		l.Reset().Str("8").Draw(dst, 0, 0, 1, c)
-		if got := dst.RGBAAt(1, 0); int(got.R)-int(c.R) > 7 || int(c.R)-int(got.R) > 7 || got.G < 250 {
-			t.Fatalf("color %d: %v", i, got)
+		ref.Fill(c)
+		if got, want := dst.RGBAAt(1, 0), ref.RGBAAt(0, 0); got != want {
+			t.Fatalf("color %v: got %v, want %v", c, got, want)
 		}
 	}
 	// A see-through color is drawn tinted.
