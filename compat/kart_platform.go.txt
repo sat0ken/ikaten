@@ -1,0 +1,24 @@
+package kart
+
+import (
+	"bytes"
+	_ "embed"
+	"image/png"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// load decodes a PNG of the assets directory: Ebitengine keeps images on the
+// GPU, so the IKA1 files that ikaten leaves in flash are not used.
+func load(data []byte) *ebiten.Image {
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		panic(err)
+	}
+	return ebiten.NewImageFromImage(img)
+}
+
+//go:embed assets/track.png
+var trackPNG []byte
+
+func loadTrack() *ebiten.Image { return load(trackPNG) }

@@ -1,0 +1,55 @@
+package flappy
+
+import (
+	"bytes"
+	_ "embed"
+	"image/color"
+	"image/png"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"golang.org/x/image/font/basicfont"
+)
+
+//go:embed assets/gopher.png
+var gopherPNG []byte
+
+//go:embed assets/tiles.png
+var tilesPNG []byte
+
+func loadImages() (gopher, tiles *ebiten.Image) {
+	load := func(data []byte) *ebiten.Image {
+		img, err := png.Decode(bytes.NewReader(data))
+		if err != nil {
+			panic(err)
+		}
+		return ebiten.NewImageFromImage(img)
+	}
+	return load(gopherPNG), load(tilesPNG)
+}
+
+type textAlign int
+
+const (
+	alignCenter textAlign = iota
+	alignEnd
+)
+
+// face stands in for the example's TrueType font, which ikaten does not
+// ship; it is scaled to the size asked for.
+var face = text.NewGoXFace(basicfont.Face7x13)
+
+// drawText draws lines starting at top y, spaced by size, like the example.
+func drawText(screen *ebiten.Image, str string, size, x, y int, align textAlign) {
+	s := float64(size) / 13
+	op := &text.DrawOptions{}
+	op.GeoM.Scale(s, s)
+	op.GeoM.Translate(float64(x), float64(y))
+	op.ColorScale.ScaleWithColor(color.White)
+	op.LineSpacing = 13
+	op.PrimaryAlign = text.AlignCenter
+	if align == alignEnd {
+		op.PrimaryAlign = text.AlignEnd
+	}
+	text.Draw(screen, str, face, op)
+}
