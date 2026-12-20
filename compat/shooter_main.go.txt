@@ -1,0 +1,16 @@
+package main
+
+import (
+	"log"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"ikaten-compat/shooter"
+)
+
+func main() {
+	ebiten.SetWindowSize(480, 480)
+	ebiten.SetWindowTitle("ikaten shooter")
+	if err := ebiten.RunGame(shooter.NewGame()); err != nil {
+		log.Fatal(err)
+	}
+}

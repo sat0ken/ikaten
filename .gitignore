@@ -3,4 +3,6 @@
 /static/wasm_exec.js
 PLAN.md
 *.txt
+# The Ebitengine compatibility build's sources, kept as .txt outside the module.
+!/compat/*.txt
 *.diff
