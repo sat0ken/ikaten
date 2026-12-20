@@ -5,9 +5,9 @@ TINYGO=${TINYGO:-tinygo}
 mkdir -p build/smoke
 # These are drawn for 240 by 240 only. ESP32 (without S3) has too little
 # memory for them, so they are not built for it.
-only240="dungeon shooter kart uboat tank train air fish bomb jump buri all"
+only240="dungeon shooter kart uboat tank train air fish bomb jump buri burippy all"
 for target in badge esp32s3 esp32 esp32-3248s035c-s3 esp32-3248s035c pico gopher-badge gopher-board; do
- for example in bounce assets snake flappy blocks dungeon shooter kart uboat tank train air fish bomb jump buri all probe drawprobe benchmark; do
+ for example in bounce assets snake flappy blocks dungeon shooter kart uboat tank train air fish bomb jump buri burippy all probe drawprobe benchmark; do
   if [ "$target" = esp32 ] || [ "$target" = esp32-3248s035c ]; then
    case " $only240 " in *" $example "*) echo "Skipping $example for $target (240x240 only)"; continue;; esac
   fi
@@ -24,7 +24,7 @@ for target in badge esp32s3 esp32 esp32-3248s035c-s3 esp32-3248s035c pico gopher
    -o "build/smoke/$example-$target.elf" "./examples/$example"
  done
 done
-for example in bounce assets snake flappy blocks dungeon shooter kart uboat tank train air fish bomb jump buri all benchmark; do
+for example in bounce assets snake flappy blocks dungeon shooter kart uboat tank train air fish bomb jump buri burippy all benchmark; do
  echo "Building $example for wasm"
  tags=
  if [ "$example" = benchmark ]; then tags=ikaten_benchmark; fi
