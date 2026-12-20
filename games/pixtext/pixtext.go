@@ -20,77 +20,32 @@ const (
 // glyphIndex maps a letter to its place in glyphs, plus one; 0 is none.
 var glyphIndex [128]uint8
 
-// A font is the glyphs drawn in one color, each cut out of one image.
-type font struct {
-	img   *ebiten.Image
-	glyph [len(glyphs)]*ebiten.Image
-	c     color.RGBA
-	used  int
-}
-
-// white is drawn tinted for colors that are not opaque. The others come
-// from fonts, which keep the colors last used: copying a glyph of the
-// right color is much faster than shading a white one pixel by pixel.
+// The glyphs are drawn white, each cut out of one image, and scaled to the
+// color asked for. One font in every color would cost 7 KB of RAM a color;
+// a scaled draw at full alpha tints each run of ink once, so it is not much
+// slower than a copy.
 var (
-	white    font
-	fonts    [8]font
-	fontTick int
+	atlas *ebiten.Image
+	glyph [len(glyphs)]*ebiten.Image
 )
 
 func init() {
 	for i := range glyphs {
 		glyphIndex[glyphs[i].ch] = uint8(i + 1)
 	}
-	newFont(&white)
-	white.paint(color.RGBA{255, 255, 255, 255})
-	for i := range fonts {
-		newFont(&fonts[i])
-	}
-}
-
-func newFont(f *font) {
-	f.img = ebiten.NewImage(len(glyphs)*Advance, Height)
-	// SubImage allocates, so the glyphs are cut once here.
-	for i := range glyphs {
-		r := image.Rect(i*Advance, 0, i*Advance+Width, Height)
-		f.glyph[i] = f.img.SubImage(r).(*ebiten.Image)
-	}
-}
-
-// paint draws the glyphs anew in c.
-func (f *font) paint(c color.RGBA) {
-	f.c = c
-	f.img.Clear()
-	var ink color.Color = c // made once, not for every pixel
+	atlas = ebiten.NewImage(len(glyphs)*Advance, Height)
+	ink := color.Color(color.RGBA{255, 255, 255, 255}) // made once, not for every pixel
 	for i := range glyphs {
 		for y, row := range glyphs[i].rows {
 			for x := range len(row) {
 				if row[x] == '#' {
-					f.img.Set(i*Advance+x, y, ink)
+					atlas.Set(i*Advance+x, y, ink)
 				}
 			}
 		}
+		// SubImage allocates, so the glyphs are cut once here.
+		glyph[i] = atlas.SubImage(image.Rect(i*Advance, 0, i*Advance+Width, Height)).(*ebiten.Image)
 	}
-}
-
-// fontFor returns the glyphs in c, painting over the font used longest ago
-// if no font has c.
-func fontFor(c color.RGBA) *font {
-	fontTick++
-	oldest := &fonts[0]
-	for i := range fonts {
-		f := &fonts[i]
-		if f.used > 0 && f.c == c {
-			f.used = fontTick
-			return f
-		}
-		if f.used < oldest.used {
-			oldest = f
-		}
-	}
-	oldest.paint(c)
-	oldest.used = fontTick
-	return oldest
 }
 
 // Line is a line of text to draw. The zero value is empty.
@@ -184,11 +139,16 @@ func (l *Line) Center(dst *ebiten.Image, x, y, scale int, c color.RGBA) {
 }
 
 func (l *Line) draw(dst *ebiten.Image, x, y, scale int, c color.RGBA) {
-	f, tint := &white, c.A != 255
-	if !tint {
-		f = fontFor(c)
-	}
 	var op ebiten.DrawImageOptions
+	switch {
+	case c == color.RGBA{255, 255, 255, 255}:
+	case c.A == 255:
+		// Half a step more than c/255: a scale is rounded to 1/256 and the
+		// product rounded down, so this gives white times it back as c.
+		op.ColorScale.Scale((float32(c.R)+0.5)/255, (float32(c.G)+0.5)/255, (float32(c.B)+0.5)/255, 1)
+	default:
+		op.ColorScale.Scale(float32(c.R)/255, float32(c.G)/255, float32(c.B)/255, float32(c.A)/255)
+	}
 	for i := range l.n {
 		ch := l.b[i]
 		if ch >= 128 || glyphIndex[ch] == 0 {
@@ -197,10 +157,6 @@ func (l *Line) draw(dst *ebiten.Image, x, y, scale int, c color.RGBA) {
 		op.GeoM.Reset()
 		op.GeoM.Scale(float64(scale), float64(scale))
 		op.GeoM.Translate(float64(x+i*Advance*scale), float64(y))
-		if tint {
-			op.ColorScale.Reset()
-			op.ColorScale.Scale(float32(c.R)/255, float32(c.G)/255, float32(c.B)/255, float32(c.A)/255)
-		}
-		dst.DrawImage(f.glyph[glyphIndex[ch]-1], &op)
+		dst.DrawImage(glyph[glyphIndex[ch]-1], &op)
 	}
 }

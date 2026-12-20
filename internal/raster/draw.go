@@ -156,6 +156,9 @@ func scaled(dst, src View, o Options) bool {
 	sopaque := sb.Opaque || smask == nil
 	stride := dst.Stride
 	tinted := o.R != 256 || o.G != 256 || o.Blue != 256
+	// The last texel tinted and its color, so that a run of one color is
+	// tinted once.
+	in, out := uint16(0), tint(0, &o)
 	// An opaque destination's mask bits are already set.
 	marking := !db.Opaque && mask != nil
 	// The source column of each destination column is the same on every
@@ -236,7 +239,10 @@ func scaled(dst, src View, o Options) bool {
 					v = spix[p]
 				}
 				if tinted {
-					v = tint(v, &o)
+					if v != in {
+						in, out = v, tint(v, &o)
+					}
+					v = out
 				}
 				for d := di + i; d <= last+i; d += stride {
 					pixels[d] = v
@@ -495,6 +501,8 @@ func integer(dst, src View, o Options) {
 	firstColumn, firstRepeat := (x0-tx)/sx, (x0-tx)%sx
 	db, sb := dst.Buffer, src.Buffer
 	dpix, spix, sdata, smask := db.Pixels, sb.Pixels, sb.Data, sb.Mask
+	// The last texel tinted and its color, kept across rows.
+	in, tinted := uint16(0), tint(0, &o)
 	for y := y0; y < y1; y++ {
 		si := src.Offset + (y-ty)/sy*src.Stride
 		di := dst.Index(x0, y)
@@ -569,6 +577,37 @@ func integer(dst, src View, o Options) {
 					repeat = 0
 					column++
 				}
+			}
+		case o.Alpha == 256 && o.Blend != Lighter:
+			// A color scale at full alpha: a pixel depends only on its
+			// texel, as in shade, so a texel is read once and written as a
+			// run sx wide. The last texel's tinted color is kept, so a run
+			// of one color, such as a font's ink, is tinted once.
+			dmask := db.Mask
+			marking := !db.Opaque && dmask != nil
+			out := dpix[di : di+n]
+			column, i := firstColumn, 0
+			for run := sx - firstRepeat; i < n; column, run = column+1, sx {
+				end := min(n, i+run)
+				p := si + column
+				if opaque || smask[p>>3]&(1<<uint(p&7)) != 0 {
+					if v := sb.Pixel(p); v != in {
+						in, tinted = v, tint(v, &o)
+					}
+					for j := i; j < end; j++ {
+						out[j] = tinted
+					}
+					if marking {
+						db.SetMaskRange(di+i, end-i, true)
+					}
+				} else if o.Blend == Copy {
+					for j := i; j < end; j++ {
+						out[j] = 0
+					}
+					db.SetMaskRange(di+i, end-i, false)
+					marking = dmask != nil
+				}
+				i = end
 			}
 		default:
 			column, repeat := firstColumn, firstRepeat
