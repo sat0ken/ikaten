@@ -39,7 +39,7 @@ make wasm GAME=all          # 全ゲームを選んで遊べるランチャー(A
 tinygo flash -target ./targets/badge.json ./examples/bounce
 ```
 
-`TARGET` は `badge` / `esp32s3` / `esp32` / `esp32-3248s035c-s3` / `esp32-3248s035c` / `pico` / `gopher-badge` / `gopher-board`。`esp32-3248s035c-s3` はESP32 CYD 3.5インチ(ESP32-3248S035C)のモジュールをESP32-S3に載せ替えた基板で、ミニジョイスティックモジュールで操作します。配線と解像度は[ハードウェア設定](docs/hardware.md)に記載しています。通常のGoビルドは画面を開かないHeadlessバックエンドを使用します。
+`TARGET` は `badge` / `esp32s3` / `esp32` / `esp32-3248s035c-s3` / `esp32-3248s035c` / `esp32-2432s028r-s3` / `esp32-2432s028r` / `pico` / `gopher-badge` / `gopher-board`。`esp32-3248s035c-s3` はESP32 CYD 3.5インチ(ESP32-3248S035C)のモジュールをESP32-S3に載せ替えた基板、`esp32-2432s028r-s3` は2.8インチ版(ESP32-2432S028R)を同じように載せ替えた基板で、どちらもミニジョイスティックモジュールで操作します。配線と解像度は[ハードウェア設定](docs/hardware.md)に記載しています。通常のGoビルドは画面を開かないHeadlessバックエンドを使用します。
 
 バッジではジョイスティックで移動、SW1で色変更、SW2で一時停止。ブラウザでは矢印、Z、Xが対応します。ブラウザ画面のボタンでも操作できます。
 
