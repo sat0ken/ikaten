@@ -1,0 +1,32 @@
+package uboat
+
+import (
+	"bytes"
+	_ "embed"
+	"image/png"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// load decodes a PNG of the assets directory: Ebitengine keeps images on the
+// GPU, so the IKA1 files that ikaten leaves in flash are not used.
+func load(data []byte) *ebiten.Image {
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		panic(err)
+	}
+	return ebiten.NewImageFromImage(img)
+}
+
+var (
+	//go:embed assets/waves.png
+	wavesPNG []byte
+	//go:embed assets/clouds.png
+	cloudsPNG []byte
+	//go:embed assets/sonar.png
+	sonarPNG []byte
+)
+
+func loadAssets() (waves, clouds, sonar *ebiten.Image) {
+	return load(wavesPNG), load(cloudsPNG), load(sonarPNG)
+}

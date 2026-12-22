@@ -1,0 +1,16 @@
+package main
+
+import (
+	"log"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"ikaten-compat/uboat"
+)
+
+func main() {
+	ebiten.SetWindowSize(480, 480)
+	ebiten.SetWindowTitle("ikaten uboat")
+	if err := ebiten.RunGame(uboat.NewGame()); err != nil {
+		log.Fatal(err)
+	}
+}

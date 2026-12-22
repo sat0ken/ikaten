@@ -85,22 +85,24 @@ func TestIntegerMatchesGeneralForAllSources(t *testing.T) {
 				for _, blend := range []Blend{SourceOver, Copy, Lighter} {
 					for _, alpha := range []int32{256, 128} {
 						for _, opaqueDst := range []bool{false, true} {
-							for _, tx := range []int{-7, 0, 5} {
-								fast, general := newView(23, 21, false), newView(23, 21, false)
-								for n := range fast.Buffer.Pixels {
-									v := uint16(rng.Uint32())
-									visible := opaqueDst || n%2 == 0
-									fast.Buffer.Set(n, v, visible)
-									general.Buffer.Set(n, v, visible)
-								}
-								fast.Buffer.Opaque, general.Buffer.Opaque = opaqueDst, opaqueDst
-								fast.Bounds, general.Bounds = image.Rect(3, 2, 19, 18), image.Rect(3, 2, 19, 18)
-								fast.Offset, general.Offset = 49, 49
-								op := Options{A: float32(scale[0]), D: float32(scale[1]), TX: float32(tx), TY: 4, R: 256, G: 256, Blue: 256, Alpha: alpha, Blend: blend}
-								draw(fast, s, op, false)
-								draw(general, s, op, true)
-								if !reflect.DeepEqual(fast.Buffer, general.Buffer) {
-									t.Fatalf("%s nested=%v scale=%v blend=%d alpha=%d opaqueDst=%v tx=%d", name, nested, scale, blend, alpha, opaqueDst, tx)
+							for _, rgb := range [][3]int32{{256, 256, 256}, {200, 256, 100}, {0, 128, 512}} {
+								for _, tx := range []int{-7, 0, 5} {
+									fast, general := newView(23, 21, false), newView(23, 21, false)
+									for n := range fast.Buffer.Pixels {
+										v := uint16(rng.Uint32())
+										visible := opaqueDst || n%2 == 0
+										fast.Buffer.Set(n, v, visible)
+										general.Buffer.Set(n, v, visible)
+									}
+									fast.Buffer.Opaque, general.Buffer.Opaque = opaqueDst, opaqueDst
+									fast.Bounds, general.Bounds = image.Rect(3, 2, 19, 18), image.Rect(3, 2, 19, 18)
+									fast.Offset, general.Offset = 49, 49
+									op := Options{A: float32(scale[0]), D: float32(scale[1]), TX: float32(tx), TY: 4, R: rgb[0], G: rgb[1], Blue: rgb[2], Alpha: alpha, Blend: blend}
+									draw(fast, s, op, false)
+									draw(general, s, op, true)
+									if !reflect.DeepEqual(fast.Buffer, general.Buffer) {
+										t.Fatalf("%s nested=%v scale=%v blend=%d alpha=%d opaqueDst=%v rgb=%v tx=%d", name, nested, scale, blend, alpha, opaqueDst, rgb, tx)
+									}
 								}
 							}
 						}

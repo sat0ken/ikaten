@@ -252,12 +252,149 @@ func main() {
 }
 EOF
 GOOS=js GOARCH=wasm go build -mod=mod -o ../jump-ebitengine.wasm ./jumpmain
+# buri is jump's code with the press kit's pictures, which it loads from the
+# PNG files here instead of flash.
+rm -rf buri burimain
+mkdir -p buri/assets burimain
+for f in ../../games/buri/*.go; do
+ case "$f" in *platform_ikaten.go|*assets.go|*_test.go) continue;; esac
+ sed -e 's#"github.com/sat0ken/ikaten/games/pixtext"#"ikaten-compat/pixtext"#' \
+  -e 's#ebiten "github.com/sat0ken/ikaten"#"github.com/hajimehoshi/ebiten/v2"#' \
+  -e 's#"github.com/sat0ken/ikaten/#"github.com/hajimehoshi/ebiten/v2/#' "$f" > "buri/$(basename "$f")"
+done
+cp ../../games/buri/assets/*.png buri/assets/
+cat > buri/platform_ebitengine.go <<'EOF'
+package buri
+
+import (
+	"bytes"
+	_ "embed"
+	"image/png"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+var (
+	//go:embed assets/buri.png
+	buriPNG []byte
+	//go:embed assets/title.png
+	titlePNG []byte
+	//go:embed assets/beachfar.png
+	beachFarPNG []byte
+	//go:embed assets/beachnear.png
+	beachNearPNG []byte
+	//go:embed assets/deepfar.png
+	deepFarPNG []byte
+	//go:embed assets/stormfar.png
+	stormFarPNG []byte
+	//go:embed assets/stormnear.png
+	stormNearPNG []byte
+)
+
+func loadAssets() (poses, title *ebiten.Image, far, near [len(looks)]*ebiten.Image) {
+	load := func(data []byte) *ebiten.Image {
+		img, err := png.Decode(bytes.NewReader(data))
+		if err != nil {
+			panic(err)
+		}
+		return ebiten.NewImageFromImage(img)
+	}
+	far = [len(looks)]*ebiten.Image{load(beachFarPNG), load(deepFarPNG), load(stormFarPNG)}
+	near = [len(looks)]*ebiten.Image{load(beachNearPNG), nil, load(stormNearPNG)}
+	return load(buriPNG), load(titlePNG), far, near
+}
+EOF
+cat > burimain/main.go <<'EOF'
+package main
+
+import (
+	"log"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"ikaten-compat/buri"
+)
+
+func main() {
+	ebiten.SetWindowSize(480, 480)
+	ebiten.SetWindowTitle("ikaten buri jump")
+	if err := ebiten.RunGame(buri.NewGame()); err != nil {
+		log.Fatal(err)
+	}
+}
+EOF
+GOOS=js GOARCH=wasm go build -mod=mod -o ../buri-ebitengine.wasm ./burimain
+# burippy draws buri's pictures, which it loads from buri's PNG files here.
+rm -rf burippy burippymain
+mkdir -p burippy/assets burippymain
+for f in ../../games/burippy/*.go; do
+ case "$f" in *platform_ikaten.go|*assets.go|*_test.go) continue;; esac
+ sed -e 's#"github.com/sat0ken/ikaten/games/pixtext"#"ikaten-compat/pixtext"#' \
+  -e 's#ebiten "github.com/sat0ken/ikaten"#"github.com/hajimehoshi/ebiten/v2"#' \
+  -e 's#"github.com/sat0ken/ikaten/#"github.com/hajimehoshi/ebiten/v2/#' "$f" > "burippy/$(basename "$f")"
+done
+for f in buri title beachfar beachnear; do cp "../../games/buri/assets/$f.png" burippy/assets/; done
+cat > burippy/platform_ebitengine.go <<'EOF'
+package burippy
+
+import (
+	"bytes"
+	_ "embed"
+	"image/png"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+var (
+	//go:embed assets/buri.png
+	buriPNG []byte
+	//go:embed assets/title.png
+	titlePNG []byte
+	//go:embed assets/beachfar.png
+	farPNG []byte
+	//go:embed assets/beachnear.png
+	nearPNG []byte
+)
+
+func loadAssets() (poses, title, far, near *ebiten.Image) {
+	load := func(data []byte) *ebiten.Image {
+		img, err := png.Decode(bytes.NewReader(data))
+		if err != nil {
+			panic(err)
+		}
+		return ebiten.NewImageFromImage(img)
+	}
+	return load(buriPNG), load(titlePNG), load(farPNG), load(nearPNG)
+}
+EOF
+cat > burippymain/main.go <<'EOF'
+package main
+
+import (
+	"log"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"ikaten-compat/burippy"
+)
+
+func main() {
+	ebiten.SetWindowSize(480, 480)
+	ebiten.SetWindowTitle("ikaten burippy")
+	if err := ebiten.RunGame(burippy.NewGame()); err != nil {
+		log.Fatal(err)
+	}
+}
+EOF
+GOOS=js GOARCH=wasm go build -mod=mod -o ../burippy-ebitengine.wasm ./burippymain
 # all imports the games above from this module.
 rm -rf all allmain
 mkdir -p all allmain
-sed -e 's#"github.com/sat0ken/ikaten/games/\([a-z]*\)"#"ikaten-compat/\1"#' \
- -e 's#ebiten "github.com/sat0ken/ikaten"#"github.com/hajimehoshi/ebiten/v2"#' \
- -e 's#"github.com/sat0ken/ikaten/#"github.com/hajimehoshi/ebiten/v2/#' ../../games/all/all.go > all/all.go
+for f in ../../games/all/*.go; do
+ # The stack is cleared only for TinyGo on the ESP32s.
+ case "$f" in *_test.go|*stack_xtensa.go) continue;; esac
+ sed -e 's#"github.com/sat0ken/ikaten/games/\([a-z]*\)"#"ikaten-compat/\1"#' \
+  -e 's#ebiten "github.com/sat0ken/ikaten"#"github.com/hajimehoshi/ebiten/v2"#' \
+  -e 's#"github.com/sat0ken/ikaten/#"github.com/hajimehoshi/ebiten/v2/#' "$f" > "all/$(basename "$f")"
+done
 cp ../../compat/all_main.go.txt allmain/main.go
 GOOS=js GOARCH=wasm go build -mod=mod -o ../all-ebitengine.wasm ./allmain
-echo "Ebitengine compatibility build passed (bounce: shared game.go; snake, flappy, blocks, dungeon, shooter, kart, uboat, tank, train, air, fish, bomb, jump and all: import paths rewritten)"
+echo "Ebitengine compatibility build passed (bounce: shared game.go; snake, flappy, blocks, dungeon, shooter, kart, uboat, tank, train, air, fish, bomb, jump, buri, burippy and all: import paths rewritten)"

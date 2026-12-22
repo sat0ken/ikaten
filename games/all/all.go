@@ -11,6 +11,8 @@ import (
 	"github.com/sat0ken/ikaten/games/blocks"
 	"github.com/sat0ken/ikaten/games/bomb"
 	"github.com/sat0ken/ikaten/games/bounce"
+	"github.com/sat0ken/ikaten/games/buri"
+	"github.com/sat0ken/ikaten/games/burippy"
 	"github.com/sat0ken/ikaten/games/dungeon"
 	"github.com/sat0ken/ikaten/games/fish"
 	"github.com/sat0ken/ikaten/games/flappy"
@@ -54,6 +56,8 @@ var entries = [...]entry{
 	{"FISHING", "CAST, HOOK AND REEL", func() ebiten.Game { return fish.NewGame() }},
 	{"GOPHER BOMB", "BOMB MAZE BATTLE", func() ebiten.Game { return bomb.NewGame() }},
 	{"GOPHER JUMP", "RUN, JUMP AND DASH", func() ebiten.Game { return jump.NewGame() }},
+	{"BURI JUMP", "THE BURI HOPS THE SEA", func() ebiten.Game { return buri.NewGame() }},
+	{"BURIPPY", "LEAP THROUGH THE NETS", func() ebiten.Game { return burippy.NewGame() }},
 }
 
 type Game struct {
@@ -76,6 +80,9 @@ func (g *Game) Update() error {
 		}
 		if g.held >= holdTicks {
 			g.game, g.held = nil, 0
+			logMemory("closed", entries[g.cursor].name)
+			scrubStack()
+			logMemory("cleared the stack after", entries[g.cursor].name)
 			// A game may have kept its screen between frames; the menu clears it.
 			ebiten.SetScreenClearedEveryFrame(true)
 			return nil
@@ -92,7 +99,9 @@ func (g *Game) Update() error {
 	if inpututil.IsKeyJustPressed(ebiten.KeyZ) || inpututil.IsKeyJustPressed(ebiten.KeySpace) || inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
 		// The game starts on the next tick, so it does not see this press as new.
 		ebiten.SetScreenClearedEveryFrame(true)
+		logMemory("starting", entries[g.cursor].name)
 		g.game, g.fresh = entries[g.cursor].start(), true
+		logMemory("started", entries[g.cursor].name)
 	}
 	return nil
 }

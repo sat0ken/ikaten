@@ -1,0 +1,16 @@
+package main
+
+import (
+	"log"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"ikaten-compat/bounce"
+)
+
+func main() {
+	ebiten.SetWindowSize(480, 480)
+	ebiten.SetWindowTitle("ikaten bounce")
+	if err := ebiten.RunGame(bounce.New(240, 240, 30)); err != nil && err != ebiten.Termination {
+		log.Fatal(err)
+	}
+}
