@@ -122,7 +122,7 @@ func loadSprite() (*ikaten.Image, error) {
 ```sh
 make check                   # 単体テスト・vet・計測タグ付きテスト
 go test -race ./...
-make smoketest               # 21サンプル×8ボード(RAMとフラッシュに入らない28本を除く140ビルド) + 19サンプル×WASM = 159ビルド
+make smoketest               # 22サンプル×8ボード(RAMとフラッシュに入らない30本を除く146ビルド) + 20サンプル×WASM = 166ビルド
 make compat                  # bounce、snake、flappy、blocks、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、buri、burippy、golf、allをEbitengine v2.10.5でWASMビルド
 make allocs                  # TinyGoの確保箇所を表示
 make probe                   # SPI周波数別の測定用ファームウェア
