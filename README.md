@@ -30,6 +30,7 @@ make wasm GAME=bomb         # オリジナルの爆弾迷路の対戦(Go Gopher�
 make wasm GAME=jump         # オリジナルの横スクロールアクション(Go Gopherが走り、跳び、ダッシュで土を壊す。3ステージ)
 make wasm GAME=buri         # jumpの海版(BuriKaigi 2027のプレスキットのブリが、氷見の浜、深い湾、荒れた海を跳ぶ)
 make wasm GAME=burippy      # flappyのブリ版(ブリがAで波から跳び、氷見の定置網の切れ目をくぐる)
+make wasm GAME=golf         # オリジナルのミニゴルフ(上から見た9ホール。レール、池、砂、坂、バンパー、動くゲート)
 make wasm GAME=all          # 全ゲームを選んで遊べるランチャー(A+Bを1秒でメニューへ)
 ```
 
@@ -122,7 +123,7 @@ func loadSprite() (*ikaten.Image, error) {
 make check                   # 単体テスト・vet・計測タグ付きテスト
 go test -race ./...
 make smoketest               # 21サンプル×8ボード(RAMとフラッシュに入らない28本を除く140ビルド) + 19サンプル×WASM = 159ビルド
-make compat                  # bounce、snake、flappy、blocks、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、buri、burippy、allをEbitengine v2.10.5でWASMビルド
+make compat                  # bounce、snake、flappy、blocks、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、buri、burippy、golf、allをEbitengine v2.10.5でWASMビルド
 make allocs                  # TinyGoの確保箇所を表示
 make probe                   # SPI周波数別の測定用ファームウェア
 make benchmark               # 30分実行用の計測ファームウェア
@@ -134,4 +135,4 @@ make benchmark               # 30分実行用の計測ファームウェア
 
 ikaten は [MIT License](LICENSE) です。ただし、Ebitengine のサンプルを移植した `games/snake`、`games/flappy`、`games/blocks` と関連する互換ビルド・差分のファイルは [Apache License 2.0](LICENSE-APACHE)、flappy と blocks の画像の一部は CC BY 4.0 または CC0 です。buri と burippy のブリと波の絵は BuriKaigi 2027 のプレスキットのもの(© BuriKaigi 実行委員会)で、MIT License の対象外です。対象のファイル、著作権表示、帰属表示は [NOTICE.md](NOTICE.md) にまとめています。
 
-ライブラリ本体、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、buri、burippy(プレスキットの絵を除く)、ランチャー(all)は ikaten 用に新しく書いたもので、koebiten と Ebitengine の実装コードはコピーしていません。API の名前と形は Ebitengine に合わせています。依存ライブラリにはそれぞれのライセンスが適用されます。
+ライブラリ本体、dungeon、shooter、kart、uboat、tank、train、air、fish、bomb、jump、buri、burippy(プレスキットの絵を除く)、golf、ランチャー(all)は ikaten 用に新しく書いたもので、koebiten と Ebitengine の実装コードはコピーしていません。API の名前と形は Ebitengine に合わせています。依存ライブラリにはそれぞれのライセンスが適用されます。
