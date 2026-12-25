@@ -385,6 +385,34 @@ func main() {
 }
 EOF
 GOOS=js GOARCH=wasm go build -mod=mod -o ../burippy-ebitengine.wasm ./burippymain
+# golf, like bomb, paints its course in code. Its main is written here.
+rm -rf golf golfmain
+mkdir -p golf golfmain
+for f in ../../games/golf/*.go; do
+ case "$f" in *_test.go) continue;; esac
+ sed -e 's#"github.com/sat0ken/ikaten/games/pixtext"#"ikaten-compat/pixtext"#' \
+  -e 's#ebiten "github.com/sat0ken/ikaten"#"github.com/hajimehoshi/ebiten/v2"#' \
+  -e 's#"github.com/sat0ken/ikaten/#"github.com/hajimehoshi/ebiten/v2/#' "$f" > "golf/$(basename "$f")"
+done
+cat > golfmain/main.go <<'EOF'
+package main
+
+import (
+	"log"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"ikaten-compat/golf"
+)
+
+func main() {
+	ebiten.SetWindowSize(480, 480)
+	ebiten.SetWindowTitle("ikaten mini golf")
+	if err := ebiten.RunGame(golf.NewGame()); err != nil {
+		log.Fatal(err)
+	}
+}
+EOF
+GOOS=js GOARCH=wasm go build -mod=mod -o ../golf-ebitengine.wasm ./golfmain
 # all imports the games above from this module.
 rm -rf all allmain
 mkdir -p all allmain
@@ -397,4 +425,4 @@ for f in ../../games/all/*.go; do
 done
 cp ../../compat/all_main.go.txt allmain/main.go
 GOOS=js GOARCH=wasm go build -mod=mod -o ../all-ebitengine.wasm ./allmain
-echo "Ebitengine compatibility build passed (bounce: shared game.go; snake, flappy, blocks, dungeon, shooter, kart, uboat, tank, train, air, fish, bomb, jump, buri, burippy and all: import paths rewritten)"
+echo "Ebitengine compatibility build passed (bounce: shared game.go; snake, flappy, blocks, dungeon, shooter, kart, uboat, tank, train, air, fish, bomb, jump, buri, burippy, golf and all: import paths rewritten)"

@@ -27,7 +27,7 @@ ikaten の大部分は [MIT License](LICENSE) です。ただし、次に挙げ�
 | `games/blocks/assets/gamebg.png`、`gamebg.ika` | Ebitengine `examples/resources/images/gophers.jpg`。Photograph by Chris Nokleberg (https://go.dev/blog/2years) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 画面の大きさに拡大縮小し、明るい灰色に変換し、半透明のウィンドウを焼き込み、IKA1形式に変換 |
 | `games/buri/assets/src/` の画像、`games/buri/assets/` の `buri`、`title`、`beachnear`、`stormnear`、`stormfar` の `.png` と `.ika`、それを変換した `games/burippy/assets/` の `buri`、`title`、`beachnear` の `.ika` | [BuriKaigi 2027 のプレスキット](https://burikaigi.dev/presskit/)のブリと波の絵。© BuriKaigi 実行委員会 | MIT License と Apache License 2.0 の対象外。プレスキットの利用条件(BuriKaigi 2027 を盛り上げるための宣伝や告知などに自由に利用できる)に従います。詳しくは [games/buri/assets/src/README.md](games/buri/assets/src/README.md) | 縮小、回転、3色への減色、しぶきと縁の除去、背景の色との合成、IKA1形式への変換 |
 
-これ以外の画像(`games/assets`、`games/kart/assets/track.png`、`games/uboat/assets`、`games/tank/assets`、dungeon・shooter・kart・uboat・tank・train・air・fishのスプライト、bomb・jumpのGopher以外のスプライト、buriとburippyのプレスキット以外のスプライトと背景、burippyの網など)は ikaten 用に新しく作ったもので、MIT License です。
+これ以外の画像(`games/assets`、`games/kart/assets/track.png`、`games/uboat/assets`、`games/tank/assets`、dungeon・shooter・kart・uboat・tank・train・air・fishのスプライト、bomb・jumpのGopher以外のスプライト、buriとburippyのプレスキット以外のスプライトと背景、burippyの網、golfのコースとスプライトなど)は ikaten 用に新しく作ったもので、MIT License です。
 
 ## 依存ライブラリ
 
