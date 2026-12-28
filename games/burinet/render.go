@@ -209,9 +209,10 @@ func (g *Game) drawThings(screen *ebiten.Image) {
 		line.Reset().Str("A:HAUL")
 		w := line.Width(1)
 		x := max(1, min(ScreenWidth-w-1, int(b.x)-w/2))
+		// Below the boat, unless that is on the box or the beach.
 		y := boardH + int(b.y) + 9
-		if b.y > 180 {
-			y = boardH + int(b.y) - 17
+		if b.y < g.box.y0 || b.y > 180 {
+			y = max(boardH+1, boardH+int(b.y)-17)
 		}
 		line.Shade(textShadow).Draw(screen, x, y, 1, textYellow)
 		g.view.drew(x, y, w+1, pixtext.Height+1)
