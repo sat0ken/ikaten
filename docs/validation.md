@@ -1298,4 +1298,4 @@ golfを加えた後の `make smoketest` は、マイコン向け146ビルド(ESP
 
 burinetを加えた後の `make smoketest` は、マイコン向け152ビルド(ESP32無印とESP32-3248S035Cの240×240専用の15本ずつと、フラッシュ2MBのPicoとGopher Boardのランチャーを除く)とWASM向け21ビルドのすべてが成功しました。`make compat`、`make check`、`go test -race` も成功しています。
 
-バッジではまだ確かめていません。
+依頼者がバッジで動かし、問題なく遊べることを確認しました。
