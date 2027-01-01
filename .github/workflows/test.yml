@@ -1,5 +1,17 @@
 name: Test and build
-on: [push, pull_request]
+on:
+ # A branch with a pull request is tested by the pull request, so pushes
+ # run only on main. Changes to the documents alone build nothing.
+ push:
+  branches: [main]
+  paths-ignore: ['**.md', 'docs/**']
+ pull_request:
+  paths-ignore: ['**.md', 'docs/**']
+ workflow_dispatch:
+concurrency:
+ # A new push to a pull request stops the run for the one before.
+ group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+ cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
  test:
   runs-on: ubuntu-latest
@@ -11,7 +23,21 @@ jobs:
    - run: make check
    - run: go test -race ./...
    - run: make compat
+ # Each board builds every example in a job of its own, all at once.
+ smoketest:
+  runs-on: ubuntu-latest
+  strategy:
+   fail-fast: false
+   matrix:
+    board: [badge, esp32s3, esp32, esp32-3248s035c-s3, esp32-3248s035c, esp32-2432s028r-s3, esp32-2432s028r, pico, gopher-badge, gopher-board, wasm]
+  name: smoketest (${{ matrix.board }})
+  steps:
+   - uses: actions/checkout@v5
+   - uses: actions/setup-go@v6
+     with:
+      go-version: '1.26.x'
+      cache: false
    - uses: acifani/setup-tinygo@v3
      with:
       tinygo-version: '0.44.0'
-   - run: make smoketest
+   - run: make smoketest BOARDS=${{ matrix.board }}
