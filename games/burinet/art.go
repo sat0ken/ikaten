@@ -74,12 +74,24 @@ func floatOn(s *seg, x, y float32) (on bool, dx, dy float32) {
 	return dx*dx+dy*dy < 3.6, dx, dy
 }
 
+// nearSeg reports whether a pixel is near enough to s to be on its rope or
+// floats, in whole numbers: most of the bay is not, and float math is slow
+// on a chip without an FPU.
+func nearSeg(s *seg, px, py int) bool {
+	const m = 4
+	x0, x1, y0, y1 := int(s.x0), int(s.x1), int(s.y0), int(s.y1)
+	return px >= min(x0, x1)-m && px <= max(x0, x1)+m && py >= min(y0, y1)-m && py <= max(y0, y1)+m
+}
+
 // seaAt returns the color of a pixel of the bay without the box: the sea,
 // darker out at sea, the wings and the leader, the surf and the beach.
 func seaAt(px, py int) color.RGBA {
 	x, y := float32(px)+0.5, float32(py)+0.5
 	for i := range fixedNets {
 		s := &fixedNets[i]
+		if !nearSeg(s, px, py) {
+			continue
+		}
 		if on, dx, dy := floatOn(s, x, y); on {
 			switch {
 			case dx+dy < -1:
@@ -94,6 +106,9 @@ func seaAt(px, py int) color.RGBA {
 		return postColor // the leader's post on the beach
 	}
 	for i := range fixedNets {
+		if !nearSeg(&fixedNets[i], px, py) {
+			continue
+		}
 		if _, _, d2 := fixedNets[i].closest(x, y); d2 < 0.5 {
 			return rope
 		}
