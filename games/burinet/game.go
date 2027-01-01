@@ -22,7 +22,7 @@ const (
 	boardH       = 16
 	tps          = 60
 
-	roundTicks = 150 * tps // the morning, until dawn
+	roundTicks = 90 * tps // the morning, until dawn
 	readyTicks = 90
 	overTicks  = 60 // before a press leaves the result
 
@@ -228,10 +228,10 @@ func (g *Game) fishTick(dx, dy float32, haul bool) {
 			g.spawnSchool()
 			g.lastSent = el
 		}
-		if el > 50*tps && el%(32*tps) == 0 {
+		if el > 30*tps && el%(24*tps) == 0 {
 			g.sendDolphin()
 		}
-		if el > 25*tps && el%(21*tps) == 0 {
+		if el > 15*tps && el%(18*tps) == 0 {
 			g.sendJelly()
 		}
 	}
