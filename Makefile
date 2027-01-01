@@ -24,8 +24,9 @@ wasm:
 serve: wasm
 	python3 -m http.server 8080 --directory static --bind 127.0.0.1
 
+# BOARDS names the boards (or wasm) to build for; by default, all and wasm.
 smoketest:
-	TINYGO=$(TINYGO) sh scripts/smoketest.sh
+	TINYGO=$(TINYGO) sh scripts/smoketest.sh $(BOARDS)
 
 probe:
 	mkdir -p build
