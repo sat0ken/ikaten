@@ -382,6 +382,33 @@ func TestDrawChanges(t *testing.T) {
 	}
 }
 
+// seaAt leaves a net out of pixels that are not near it: none of those is on
+// its rope or floats.
+func TestNearSeg(t *testing.T) {
+	for i := range fixedNets {
+		s := &fixedNets[i]
+		near := 0
+		for py := range seaH {
+			for px := range seaW {
+				if nearSeg(s, px, py) {
+					near++
+					continue
+				}
+				x, y := float32(px)+0.5, float32(py)+0.5
+				if on, _, _ := floatOn(s, x, y); on {
+					t.Fatalf("net %d: %d,%d is on a float, but not near", i, px, py)
+				}
+				if _, _, d2 := s.closest(x, y); d2 < 0.5 {
+					t.Fatalf("net %d: %d,%d is on the rope, but not near", i, px, py)
+				}
+			}
+		}
+		if near > seaW*seaH/10 {
+			t.Errorf("net %d: %d pixels are near, too many to save much", i, near)
+		}
+	}
+}
+
 // The bay cuts into few enough tiles to keep, and each tile on the screen
 // is the bay as painted there: no two tiles that differ were taken for one.
 func TestTiles(t *testing.T) {
